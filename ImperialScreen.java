@@ -10,11 +10,17 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Wraps each category into as many side-by-side sub-columns as it needs to fit the screen's actual height,
+ * instead of one fixed column per category. That way a category with many modules (Movement, 15 at last count)
+ * can never push its lowest buttons off the bottom of the screen the way a single tall column could.
+ */
 public final class ImperialScreen extends Screen {
     private static final int PURPLE = 0xFF9B59FF;
     private static final int PANEL = 0xE9151020;
-    private static final int COL_W = 88, GAP = 4;
-    private int panelLeft, panelTop, panelW, panelH, btnH = 18;
+    private static final int BTN_H = 16, GAP = 3, TOP_MARGIN = 50, BOTTOM_MARGIN = 34;
+
+    private int panelLeft, panelTop, panelW, panelH, colW = 88;
 
     public ImperialScreen() { super(Component.literal("IMPERIAL CLIENT")); }
 
@@ -22,39 +28,48 @@ public final class ImperialScreen extends Screen {
         return Component.literal(m.name()).withStyle(m.isEnabled() ? ChatFormatting.GREEN : ChatFormatting.GRAY);
     }
 
+    private record Col(Module.Category cat, boolean first, List<Module> modules) {}
+
     @Override
     protected void init() {
-        Module.Category[] cats = Module.Category.values();
-        int tallest = 0;
-        List<List<Module>> cols = new ArrayList<>();
-        for (Module.Category c : cats) {
-            List<Module> l = new ArrayList<>();
-            for (Module m : ImperialClient.MODULES) if (m.category() == c) l.add(m);
-            cols.add(l);
-            tallest = Math.max(tallest, l.size());
+        int available = this.height - TOP_MARGIN - BOTTOM_MARGIN - 20;
+        int maxRows = Math.max(3, available / (BTN_H + GAP));
+
+        List<Col> columns = new ArrayList<>();
+        for (Module.Category c : Module.Category.values()) {
+            List<Module> all = new ArrayList<>();
+            for (Module m : ImperialClient.MODULES) if (m.category() == c) all.add(m);
+            for (int i = 0; i < all.size(); i += maxRows)
+                columns.add(new Col(c, i == 0, all.subList(i, Math.min(i + maxRows, all.size()))));
         }
-        // shrink the buttons when the tallest column would not fit on screen
-        btnH = Math.max(12, Math.min(18, (this.height - 120) / Math.max(1, tallest) - GAP));
-        panelW = cats.length * (COL_W + GAP) + GAP + 8;
-        panelH = 58 + tallest * (btnH + GAP) + 30;
-        panelLeft = this.width / 2 - panelW / 2;
-        panelTop = this.height / 2 - panelH / 2;
-        for (int c = 0; c < cats.length; c++) {
-            int x = panelLeft + 4 + GAP + c * (COL_W + GAP);
-            int y = panelTop + 50;
-            for (Module m : cols.get(c)) {
+        int rows = 0;
+        for (Col col : columns) rows = Math.max(rows, col.modules().size());
+
+        colW = Math.max(60, Math.min(88, (this.width - 40) / Math.max(1, columns.size()) - GAP));
+        panelW = columns.size() * (colW + GAP) + GAP + 8;
+        panelH = TOP_MARGIN + rows * (BTN_H + GAP) + BOTTOM_MARGIN;
+        panelLeft = Math.max(4, this.width / 2 - panelW / 2);
+        panelTop = Math.max(4, this.height / 2 - panelH / 2);
+
+        for (int c = 0; c < columns.size(); c++) {
+            int x = panelLeft + 4 + GAP + c * (colW + GAP);
+            int y = panelTop + TOP_MARGIN;
+            for (Module m : columns.get(c).modules()) {
                 this.addRenderableWidget(Button.builder(label(m), b -> {
                     ImperialClient.toggle(this.minecraft, m);
                     b.setMessage(label(m));
-                }).bounds(x, y, COL_W, btnH).build());
-                y += btnH + GAP;
+                }).bounds(x, y, colW, BTN_H).build());
+                y += BTN_H + GAP;
             }
         }
         this.addRenderableWidget(Button.builder(Component.literal("Settings"), b -> this.minecraft.setScreen(new SettingsScreen(this)))
                 .bounds(this.width / 2 - 84, panelTop + panelH - 24, 80, 18).build());
         this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
                 .bounds(this.width / 2 + 4, panelTop + panelH - 24, 80, 18).build());
+        this.columns = columns;
     }
+
+    private List<Col> columns = new ArrayList<>();
 
     // 1.21.11's Screen.render() already draws the blurred background once.
     // Draw our panel inside renderBackground (after the blur) and do NOT call it from render().
@@ -66,9 +81,11 @@ public final class ImperialScreen extends Screen {
         g.drawCenteredString(this.font, "IMPERIAL CLIENT", this.width / 2, panelTop + 10, 0xFFFFFFFF);
         g.drawCenteredString(this.font, "Right Shift: menu  |  /imperial <module>  |  /imperial friend add <name>",
                 this.width / 2, panelTop + 22, 0xFFB9A0D8);
-        Module.Category[] cats = Module.Category.values();
-        for (int c = 0; c < cats.length; c++)
-            g.drawString(this.font, cats[c].label, panelLeft + 4 + GAP + c * (COL_W + GAP), panelTop + 38, PURPLE, true);
+        for (int c = 0; c < columns.size(); c++) {
+            Col col = columns.get(c);
+            String txt = col.first() ? col.cat().label : "\u2026";
+            g.drawString(this.font, txt, panelLeft + 4 + GAP + c * (colW + GAP), panelTop + 38, PURPLE, true);
+        }
     }
 
     @Override
