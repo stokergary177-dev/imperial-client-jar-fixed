@@ -63,11 +63,18 @@ public final class Settings {
         num("hitboxes.expand", "Hitbox size", 0.0, 0.6, 0.05, () -> Hitboxes.expand, v -> Hitboxes.expand = v);
         num("auto_gapple.health", "AutoGapple below (hp)", 4, 19, 1, () -> CombatModules.AutoGapple.healthBelow, v -> CombatModules.AutoGapple.healthBelow = v);
         num("panic.health", "Panic logout at (hp)", 1, 10, 1, () -> CombatModules.Panic.logoutHealth, v -> CombatModules.Panic.logoutHealth = v);
+        num("auto_crystal.delay", "AutoCrystal delay (ticks)", 0, 5, 1, () -> AutoCrystal.delay, v -> AutoCrystal.delay = (int) Math.round(v));
+        num("auto_crystal.break_range", "AutoCrystal break range", 2.0, 6.0, 0.5, () -> AutoCrystal.breakRange, v -> AutoCrystal.breakRange = v);
+        num("auto_crystal.place_range", "AutoCrystal place range", 2.0, 5.0, 0.5, () -> AutoCrystal.placeRange, v -> AutoCrystal.placeRange = v);
+        num("auto_crystal.max_self", "AutoCrystal max self dmg", 4, 30, 1, () -> AutoCrystal.maxSelfDamage, v -> AutoCrystal.maxSelfDamage = v);
+        flag("auto_crystal.near_players", "AutoCrystal only near players", () -> AutoCrystal.onlyNearPlayers ? 1 : 0, v -> AutoCrystal.onlyNearPlayers = v > 0.5);
+        flag("auto_crystal.swap", "AutoCrystal auto-swap", () -> AutoCrystal.autoSwap ? 1 : 0, v -> AutoCrystal.autoSwap = v > 0.5);
         // movement
         num("speed.multiplier", "Speed", 1.0, 3.0, 0.1, () -> MoveModules.Speed.multiplier, v -> MoveModules.Speed.multiplier = v);
         num("step.height", "Step height", 1.0, 2.5, 0.5, () -> MoveModules.Step.height, v -> MoveModules.Step.height = v);
         num("high_jump.power", "HighJump power", 0.5, 1.5, 0.1, () -> MoveModules.HighJump.power, v -> MoveModules.HighJump.power = v);
         num("elytra_fly.speed", "ElytraFly speed", 0.5, 3.0, 0.1, () -> MoveModules.ElytraFly.speed, v -> MoveModules.ElytraFly.speed = v);
+        num("no_clip.speed", "NoClip speed", 0.2, 1.2, 0.1, () -> NoClip.speed, v -> NoClip.speed = v);
         num("elytra_nav.cruise", "ElytraNav cruise above target", 10, 80, 5, () -> ElytraNav.cruise, v -> ElytraNav.cruise = v);
         // world / render / player
         num("threat_radar.range", "ThreatRadar range", 32, 256, 16, () -> ThreatRadar.range, v -> ThreatRadar.range = v);

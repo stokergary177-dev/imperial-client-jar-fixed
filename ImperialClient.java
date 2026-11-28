@@ -45,8 +45,8 @@ public final class ImperialClient implements ClientModInitializer {
                 new StashScore(), new Waypoints(),
                 new MoveModules.Speed(), new MoveModules.Step(), new MoveModules.Spider(), new MoveModules.Jesus(),
                 new MoveModules.Glide(), new MoveModules.HighJump(), new MoveModules.AutoWalk(), new MoveModules.ElytraFly(),
-                new ElytraNav(), new MoveModules.Scaffold(),
-                new CombatModules.Criticals(), new CombatModules.AutoArmor(), new CombatModules.AutoGapple(), new CombatModules.Panic(),
+                new ElytraNav(), new MoveModules.Scaffold(), new Clip.ClipUp(), new Clip.ClipDown(), new NoClip(),
+                new AutoCrystal(), new CombatModules.Criticals(), new CombatModules.AutoArmor(), new CombatModules.AutoGapple(), new CombatModules.Panic(),
                 new Velocity(), new Hitboxes(),
                 new UtilModules.AntiAFK(), new UtilModules.AutoRespawn(), new UtilModules.ChestStealer(), new UtilModules.AutoTool()));
 

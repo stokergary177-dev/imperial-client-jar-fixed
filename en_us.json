@@ -44,5 +44,9 @@
   "key.imperial_client.anti_afk": "Toggle AntiAFK",
   "key.imperial_client.auto_respawn": "Toggle AutoRespawn",
   "key.imperial_client.chest_stealer": "Toggle ChestStealer",
-  "key.imperial_client.auto_tool": "Toggle AutoTool"
+  "key.imperial_client.auto_tool": "Toggle AutoTool",
+  "key.imperial_client.auto_crystal": "Toggle AutoCrystal",
+  "key.imperial_client.clip_up": "Toggle ClipUp",
+  "key.imperial_client.clip_down": "Toggle ClipDown",
+  "key.imperial_client.no_clip": "Toggle NoClip"
 }
