@@ -66,7 +66,6 @@ public final class Settings {
         num("auto_crystal.delay", "AutoCrystal delay (ticks)", 0, 5, 1, () -> AutoCrystal.delay, v -> AutoCrystal.delay = (int) Math.round(v));
         num("auto_crystal.break_range", "AutoCrystal break range", 2.0, 6.0, 0.5, () -> AutoCrystal.breakRange, v -> AutoCrystal.breakRange = v);
         num("auto_crystal.place_range", "AutoCrystal place range", 2.0, 5.0, 0.5, () -> AutoCrystal.placeRange, v -> AutoCrystal.placeRange = v);
-        num("auto_crystal.max_self", "AutoCrystal max self dmg", 4, 30, 1, () -> AutoCrystal.maxSelfDamage, v -> AutoCrystal.maxSelfDamage = v);
         flag("auto_crystal.near_players", "AutoCrystal only near players", () -> AutoCrystal.onlyNearPlayers ? 1 : 0, v -> AutoCrystal.onlyNearPlayers = v > 0.5);
         flag("auto_crystal.swap", "AutoCrystal auto-swap", () -> AutoCrystal.autoSwap ? 1 : 0, v -> AutoCrystal.autoSwap = v > 0.5);
         // movement

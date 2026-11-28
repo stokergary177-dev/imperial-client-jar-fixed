@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -19,10 +18,10 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Crystal aura. Every tick it (1) breaks every end crystal in range and (2) places a new crystal on the
  * obsidian or bedrock block you are looking at, so you can spam crystals wherever you aim.
- * Two safety checks stop it from killing you or your friends:
- *  - it estimates the blast damage YOU would take (worst case, no wall cover) and does nothing if that is above
- *    your "max self damage" setting or would drop you to under 1 hp;
- *  - it does nothing if a friend (see /imperial friend add) is within 7 blocks of the crystal.
+ * No self-damage check: it places and breaks regardless of what it would do to your own health, same as Meteor's
+ * CrystalAura, so pair it with AutoTotem / AutoGapple / Panic (already in this client) to stay alive, or watch your
+ * own hp. The only guard left is friends: it does nothing if a friend (see /imperial friend add) is within 7
+ * blocks of the crystal, since that one protects other people on your server, not you.
  * Hold crystals in a hand or in the hotbar (auto-swap). If it is not placing, it tells you why in chat every
  * few seconds instead of doing nothing silently: aim at the obsidian/bedrock face, not at the crystal spot itself.
  */
@@ -30,7 +29,6 @@ public final class AutoCrystal extends Module {
     public static int delay = 0;               // ticks between cycles; 0 = every tick
     public static double breakRange = 4.0;
     public static double placeRange = 4.5;
-    public static double maxSelfDamage = 12;
     public static boolean onlyNearPlayers = false; // true = only when an enemy player is within 8 blocks of the crystal
     public static boolean autoSwap = true;
 
@@ -47,26 +45,9 @@ public final class AutoCrystal extends Module {
         previousSlot = -1;
     }
 
-    /** Estimated damage to you from a crystal explosion at {@code c}: worst case (full exposure), hard difficulty, armor only. */
-    private static double selfDamage(Minecraft mc, Vec3 c) {
-        var p = mc.player;
-        double dist = p.position().distanceTo(c);
-        if (dist >= 12) return 0;
-        double impact = 1.0 - dist / 12.0;
-        double raw = ((impact * impact + impact) / 2.0 * 7.0 * 12.0 + 1.0) * 1.5;
-        double armor = p.getArmorValue();
-        double toughness = p.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-        double f = Math.max(armor * 0.2, Math.min(20.0, armor - raw / (2.0 + toughness / 4.0)));
-        return raw * (1.0 - f / 25.0);
-    }
-
-    /** null = safe to place/break here; otherwise the reason it was blocked. */
+    /** null = okay to place/break here; otherwise the reason it was blocked. Friends only: no self-damage check. */
     private static String unsafeReason(Minecraft mc, Vec3 c) {
         var p = mc.player;
-        double dmg = selfDamage(mc, c);
-        if (dmg > maxSelfDamage) return String.format(java.util.Locale.ROOT,
-                "would deal you ~%.0f dmg (limit %.0f) - raise \"AutoCrystal max self dmg\" in Settings or get better armor", dmg, maxSelfDamage);
-        if (dmg >= p.getHealth() + p.getAbsorptionAmount() - 1.0) return "would leave you under 1 hp";
         for (Player o : mc.level.players())
             if (o != p && Friends.isFriend(o) && o.position().distanceToSqr(c) < 49) return "a friend is within 7 blocks of it";
         if (onlyNearPlayers) {
