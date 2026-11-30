@@ -70,21 +70,32 @@ public final class Clip {
         return !solid(mc, c) && mc.level.getFluidState(c).isEmpty();
     }
 
-    /** Clip to the first free 2-block gap past whatever is around you. dir = +1 up, -1 down. */
+    /**
+     * Clip to real open space past whatever is around you, even through a trap built from several separate
+     * walls with thin air gaps between them. A single open 2-block cell right after a wall isn't trusted on its
+     * own, since that's exactly what a gap between two layers looks like; it needs {@code CONFIRM} clear cells
+     * in a row before it commits, which a thin between-layer pocket won't have. dir = +1 up, -1 down.
+     */
     public static void smart(Minecraft mc, int dir) {
         if (mc.player == null) return;
         BlockPos base = mc.player.blockPosition();
-        boolean sawSolid = false; // only accept a gap after passing through at least one solid block
+        final int CONFIRM = 10;
+        boolean sawSolid = false; // haven't reached the first wall yet
+        int openRun = 0, runStart = -1;
         for (int dy = 1; dy <= MAX; dy++) {
             BlockPos feet = dir > 0 ? base.above(dy) : base.below(dy);
             BlockPos head = feet.above();
-            if (solid(mc, feet) || solid(mc, head)) { sawSolid = true; continue; }
-            if (sawSolid && open(mc, feet) && open(mc, head)) {
-                teleport(mc, 0, feet.getY() - base.getY(), 0);
+            boolean cellOpen = open(mc, feet) && open(mc, head);
+            if (!cellOpen) { sawSolid = true; openRun = 0; runStart = -1; continue; }
+            if (!sawSolid) continue;
+            if (openRun == 0) runStart = dy;
+            if (++openRun >= CONFIRM) {
+                BlockPos land = dir > 0 ? base.above(runStart) : base.below(runStart);
+                teleport(mc, 0, land.getY() - base.getY(), 0);
                 return;
             }
         }
-        ImperialClient.notify(mc, "Clip " + (dir > 0 ? "up" : "down") + ": no open gap within " + MAX + " blocks");
+        ImperialClient.notify(mc, "Clip " + (dir > 0 ? "up" : "down") + ": no confirmed clear space within " + MAX + " blocks");
     }
 
     public static final class ClipUp extends Module {

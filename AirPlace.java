@@ -32,9 +32,13 @@ public final class AirPlace extends Module {
     public static double targetRange = 6.0;
 
     private int previousSlot = -1;
+    private static AirPlace instance;
 
-    public AirPlace() { super("air_place", "AirPlace", Category.COMBAT); }
+    public AirPlace() { super("air_place", "AirPlace", Category.COMBAT); instance = this; }
     @Override public boolean persist() { return false; }
+
+    /** True while AirPlace is on. Velocity checks this so anti-knockback engages automatically while you're setting up a crystal spot. */
+    public static boolean active() { return instance != null && instance.isEnabled(); }
 
     @Override protected void onDisable(Minecraft mc) {
         if (mc != null && mc.player != null && previousSlot != -1) mc.player.getInventory().setSelectedSlot(previousSlot);

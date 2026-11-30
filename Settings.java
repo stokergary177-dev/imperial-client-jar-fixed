@@ -57,6 +57,11 @@ public final class Settings {
         mode("kill_aura.priority", "KillAura target", new String[]{"Nearest", "Lowest health", "Most dangerous"},
                 () -> SimpleModules.KillAura.priority, v -> SimpleModules.KillAura.priority = (int) Math.round(v));
         flag("kill_aura.players_only", "KillAura players only", () -> SimpleModules.KillAura.playersOnly ? 1 : 0, v -> SimpleModules.KillAura.playersOnly = v > 0.5);
+        num("combat_bot.engage_range", "CombatBot engage range", 8, 30, 1, () -> CombatBot.engageRange, v -> CombatBot.engageRange = v);
+        num("combat_bot.melee_range", "CombatBot melee range", 2.0, 4.0, 0.2, () -> CombatBot.meleeRange, v -> CombatBot.meleeRange = v);
+        num("combat_bot.flee_health", "CombatBot flee below (hp)", 2, 16, 1, () -> CombatBot.fleeHealth, v -> CombatBot.fleeHealth = v);
+        mode("combat_bot.priority", "CombatBot target", new String[]{"Nearest", "Lowest health", "Most dangerous"},
+                () -> CombatBot.priority, v -> CombatBot.priority = (int) Math.round(v));
         num("air_place.target_range", "AirPlace target range", 3, 10, 0.5, () -> AirPlace.targetRange, v -> AirPlace.targetRange = v);
         flag("auto_crystal.auto_target", "AutoCrystal auto-target", () -> AutoCrystal.autoTarget ? 1 : 0, v -> AutoCrystal.autoTarget = v > 0.5);
         num("auto_crystal.target_range", "AutoCrystal target range", 3, 10, 0.5, () -> AutoCrystal.targetRange, v -> AutoCrystal.targetRange = v);
@@ -77,6 +82,7 @@ public final class Settings {
         num("high_jump.power", "HighJump power", 0.5, 1.5, 0.1, () -> MoveModules.HighJump.power, v -> MoveModules.HighJump.power = v);
         num("elytra_fly.speed", "ElytraFly speed", 0.5, 3.0, 0.1, () -> MoveModules.ElytraFly.speed, v -> MoveModules.ElytraFly.speed = v);
         num("no_clip.speed", "NoClip speed", 0.2, 1.2, 0.1, () -> NoClip.speed, v -> NoClip.speed = v);
+        num("pos_beacon.interval", "PosBeacon interval (s)", 10, 120, 5, () -> TeamPos.PosBeacon.intervalTicks / 20.0, v -> TeamPos.PosBeacon.intervalTicks = (int) Math.round(v * 20));
         num("elytra_nav.speed", "ElytraNav speed", 0.5, 3.0, 0.1, () -> ElytraNav.speed, v -> ElytraNav.speed = v);
         num("elytra_nav.cruise", "ElytraNav cruise above target", 10, 80, 5, () -> ElytraNav.cruise, v -> ElytraNav.cruise = v);
         // world / render / player

@@ -80,11 +80,23 @@ public final class ElytraNav extends Module {
                                             Player found = null;
                                             for (Player pl : mc.level.players())
                                                 if (pl != mc.player && pl.getName().getString().equalsIgnoreCase(n)) { found = pl; break; }
-                                            if (found == null) {
-                                                ctx.getSource().sendFeedback(Component.literal("[IMPERIAL] " + n + " isn't in your render distance right now"));
+                                            if (found != null) { trackPlayer(found); return 1; }
+
+                                            // not in render distance: fall back to their last shared position (/sharepos, or PosBeacon)
+                                            TeamPos.Entry e = TeamPos.get(n);
+                                            if (e == null) {
+                                                ctx.getSource().sendFeedback(Component.literal(
+                                                        "[IMPERIAL] " + n + " isn't in your render distance and hasn't shared a position - have them run /sharepos, or turn on their PosBeacon"));
                                                 return 0;
                                             }
-                                            trackPlayer(found);
+                                            String here = Waypoints.dimTag(mc);
+                                            if (!here.equals(e.dim())) {
+                                                ctx.getSource().sendFeedback(Component.literal(
+                                                        "[IMPERIAL] " + n + "'s last shared position was in the " + e.dim() + ", you're in the " + here));
+                                                return 0;
+                                            }
+                                            long ageSec = (mc.level.getGameTime() - e.gameTime()) / 20;
+                                            go(e.x(), e.y(), e.z(), n + " (last shared " + ageSec + "s ago)");
                                             return 1;
                                         })))
                         .then(ClientCommandManager.argument("name", StringArgumentType.word())

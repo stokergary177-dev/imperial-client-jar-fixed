@@ -37,8 +37,12 @@ public final class AutoCrystal extends Module {
     private static final int NOTIFY_EVERY = 60; // ~3 seconds
 
     private int cooldown, previousSlot = -1, sinceNotify;
+    private static AutoCrystal instance;
 
-    public AutoCrystal() { super("auto_crystal", "AutoCrystal", Category.COMBAT); }
+    public AutoCrystal() { super("auto_crystal", "AutoCrystal", Category.COMBAT); instance = this; }
+
+    /** True while AutoCrystal is on. Velocity checks this so anti-knockback engages automatically while you're crystalling. */
+    public static boolean active() { return instance != null && instance.isEnabled(); }
 
     @Override public boolean persist() { return false; }
 
