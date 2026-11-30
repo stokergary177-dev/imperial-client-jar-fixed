@@ -77,6 +77,7 @@ public final class Settings {
         num("high_jump.power", "HighJump power", 0.5, 1.5, 0.1, () -> MoveModules.HighJump.power, v -> MoveModules.HighJump.power = v);
         num("elytra_fly.speed", "ElytraFly speed", 0.5, 3.0, 0.1, () -> MoveModules.ElytraFly.speed, v -> MoveModules.ElytraFly.speed = v);
         num("no_clip.speed", "NoClip speed", 0.2, 1.2, 0.1, () -> NoClip.speed, v -> NoClip.speed = v);
+        num("elytra_nav.speed", "ElytraNav speed", 0.5, 3.0, 0.1, () -> ElytraNav.speed, v -> ElytraNav.speed = v);
         num("elytra_nav.cruise", "ElytraNav cruise above target", 10, 80, 5, () -> ElytraNav.cruise, v -> ElytraNav.cruise = v);
         // world / render / player
         num("threat_radar.range", "ThreatRadar range", 32, 256, 16, () -> ThreatRadar.range, v -> ThreatRadar.range = v);

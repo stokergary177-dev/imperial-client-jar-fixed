@@ -7,21 +7,34 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.Items;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
 
 /**
- * Custom: elytra autopilot. Start gliding yourself, then /elytra <waypoint> or /elytra goto <x> <z>.
- * It steers toward the target, climbs with fireworks from your hotbar when it has them (otherwise it
- * dives and climbs to keep its speed up), and switches itself off when you are within 25 blocks. /elytra stop cancels.
+ * Custom: elytra autopilot. Start gliding yourself, then /elytra <waypoint>, /elytra goto <x> <z>, or
+ * /elytra goto <player name> to fly to a specific person. A player target is tracked live: their position is
+ * re-read every tick while they're in your render distance, so you keep closing in even while they move. If they
+ * go out of render distance it keeps flying toward wherever they were last seen instead of just stopping.
+ *
+ * Movement is direct velocity, the same way ElytraFly works, not simulated dive/climb physics: no fireworks
+ * needed, and no pitch bobbing, since there's no dive-then-climb state to flip-flop between. It just points your
+ * velocity at the target every tick and eases your facing to match, so it looks like one smooth flight line
+ * instead of a bot pumping its pitch up and down to stay airborne.
+ *
+ * Switches itself off when you are within 25 blocks of the target. /elytra stop cancels.
  */
 public final class ElytraNav extends Module {
-    /** How many blocks above the target height to cruise. */
-    public static double cruise = 40;
+    public static double speed = 1.6;         // matches ElytraFly's default pace
+    public static double cruise = 20;         // how far above the target to fly while still far away, to clear terrain
+
     private static ElytraNav instance;
     private static double tx, ty, tz;
     private static boolean hasTarget;
-    private int idle, fireTimer, restoreSlot = -1;
+    private static UUID trackedUuid; // non-null while following a live player instead of a fixed point
+    private int idle, lostTicks;
 
     public ElytraNav() { super("elytra_nav", "ElytraNav", Category.MOVEMENT); instance = this; }
 
@@ -29,9 +42,15 @@ public final class ElytraNav extends Module {
 
     private static void go(double x, double y, double z, String label) {
         tx = x; ty = y; tz = z; hasTarget = true;
+        trackedUuid = null; // a plain coordinate / waypoint target cancels any player tracking
         Minecraft mc = Minecraft.getInstance();
         ImperialClient.notify(mc, "ElytraNav -> " + label);
         if (instance != null) { instance.setEnabled(false); instance.setEnabled(true); }
+    }
+
+    private static void trackPlayer(Player target) {
+        go(target.getX(), target.getY(), target.getZ(), target.getName().getString() + " (following)");
+        trackedUuid = target.getUUID(); // set after go(), which clears it
     }
 
     public static void register() {
@@ -48,7 +67,26 @@ public final class ElytraNav extends Module {
                                             int x = IntegerArgumentType.getInteger(ctx, "x"), z = IntegerArgumentType.getInteger(ctx, "z");
                                             go(x, mc.player.getY(), z, x + ", " + z);
                                             return 1;
-                                        }))))
+                                        })))
+                                .then(ClientCommandManager.argument("player", StringArgumentType.word())
+                                        .suggests((c, b) -> {
+                                            Minecraft mc = Minecraft.getInstance();
+                                            if (mc.level != null) for (var pl : mc.level.players()) if (pl != mc.player) b.suggest(pl.getName().getString());
+                                            return b.buildFuture();
+                                        })
+                                        .executes(ctx -> {
+                                            Minecraft mc = Minecraft.getInstance();
+                                            String n = StringArgumentType.getString(ctx, "player");
+                                            Player found = null;
+                                            for (Player pl : mc.level.players())
+                                                if (pl != mc.player && pl.getName().getString().equalsIgnoreCase(n)) { found = pl; break; }
+                                            if (found == null) {
+                                                ctx.getSource().sendFeedback(Component.literal("[IMPERIAL] " + n + " isn't in your render distance right now"));
+                                                return 0;
+                                            }
+                                            trackPlayer(found);
+                                            return 1;
+                                        })))
                         .then(ClientCommandManager.argument("name", StringArgumentType.word())
                                 .suggests((c, b) -> { for (Waypoints.Wp w : Waypoints.all()) b.suggest(w.name()); return b.buildFuture(); })
                                 .executes(ctx -> {
@@ -64,54 +102,53 @@ public final class ElytraNav extends Module {
                                 }))));
     }
 
-    @Override protected void onEnable(Minecraft mc) { idle = 0; fireTimer = 0; }
+    @Override protected void onEnable(Minecraft mc) { idle = 0; lostTicks = 0; }
 
     @Override protected void onDisable(Minecraft mc) {
-        if (mc != null && mc.player != null && restoreSlot != -1) mc.player.getInventory().setSelectedSlot(restoreSlot);
-        restoreSlot = -1;
+        trackedUuid = null;
+        lostTicks = 0;
     }
 
     @Override public void onTick(Minecraft mc) {
         var p = mc.player;
-        if (restoreSlot != -1) { p.getInventory().setSelectedSlot(restoreSlot); restoreSlot = -1; }
         if (!hasTarget) { setEnabled(false); return; }
+
+        if (trackedUuid != null) {
+            Player live = null;
+            for (Player o : mc.level.players()) if (o.getUUID().equals(trackedUuid)) { live = o; break; }
+            if (live != null) {
+                tx = live.getX(); ty = live.getY(); tz = live.getZ();
+                lostTicks = 0;
+            } else if (++lostTicks == 100) { // ~5s out of render distance: say so once, keep flying toward last known spot
+                ImperialClient.notify(mc, "ElytraNav: lost sight of them, flying to their last known position");
+            }
+        }
         if (!p.isFallFlying()) {
             if (++idle > 60) { ImperialClient.notify(mc, "ElytraNav: not gliding, stopped"); setEnabled(false); }
             return;
         }
         idle = 0;
+
         double dx = tx - p.getX(), dz = tz - p.getZ();
-        if (Math.sqrt(dx * dx + dz * dz) < 25) {
+        double horizDist = Math.sqrt(dx * dx + dz * dz);
+        if (horizDist < 25 && Math.abs(p.getY() - ty) < 20) {
             ImperialClient.notify(mc, "ElytraNav: arrived");
             setEnabled(false);
             return;
         }
-        // steer: turn toward the target at most 10 degrees per tick
-        float want = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float diff = net.minecraft.util.Mth.wrapDegrees(want - p.getYRot());
-        p.setYRot(p.getYRot() + Math.max(-10f, Math.min(10f, diff)));
 
-        // pitch: dive when slow, climb when low, otherwise glide down gently
-        double speed = p.getDeltaMovement().length();
-        double minAlt = ty + cruise;
-        float wantPitch = speed < 0.75 ? 35f : (p.getY() < minAlt ? -40f : 10f);
-        p.setXRot(p.getXRot() + Math.max(-6f, Math.min(6f, wantPitch - p.getXRot())));
+        // Fly above the target while still far out to clear terrain, then ease down to their real height on approach.
+        double aimY = horizDist > 15 ? ty + cruise : ty;
+        double dy = aimY - p.getY();
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-4) return;
+        Vec3 dir = new Vec3(dx / len, dy / len, dz / len);
+        p.setDeltaMovement(dir.scale(speed));
 
-        if (p.getY() < minAlt && speed < 1.1 && ++fireTimer >= 30) {
-            fireTimer = 0;
-            useFirework(mc);
-        }
-    }
-
-    private void useFirework(Minecraft mc) {
-        var p = mc.player;
-        if (mc.gameMode == null) return;
-        for (int i = 0; i < 9; i++)
-            if (p.getInventory().getItem(i).is(Items.FIREWORK_ROCKET)) {
-                if (restoreSlot == -1) restoreSlot = p.getInventory().getSelectedSlot();
-                p.getInventory().setSelectedSlot(i);
-                mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
-                return;
-            }
+        // Face the direction you're actually flying, eased over a few ticks so it reads as one smooth line.
+        float wantYaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        float wantPitch = (float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, dir.y))));
+        p.setYRot(p.getYRot() + Math.max(-15f, Math.min(15f, Mth.wrapDegrees(wantYaw - p.getYRot()))));
+        p.setXRot(p.getXRot() + Math.max(-8f, Math.min(8f, Mth.wrapDegrees(wantPitch - p.getXRot()))));
     }
 }
