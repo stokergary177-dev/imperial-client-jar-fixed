@@ -57,6 +57,9 @@ public final class Settings {
         mode("kill_aura.priority", "KillAura target", new String[]{"Nearest", "Lowest health", "Most dangerous"},
                 () -> SimpleModules.KillAura.priority, v -> SimpleModules.KillAura.priority = (int) Math.round(v));
         flag("kill_aura.players_only", "KillAura players only", () -> SimpleModules.KillAura.playersOnly ? 1 : 0, v -> SimpleModules.KillAura.playersOnly = v > 0.5);
+        num("air_place.target_range", "AirPlace target range", 3, 10, 0.5, () -> AirPlace.targetRange, v -> AirPlace.targetRange = v);
+        flag("auto_crystal.auto_target", "AutoCrystal auto-target", () -> AutoCrystal.autoTarget ? 1 : 0, v -> AutoCrystal.autoTarget = v > 0.5);
+        num("auto_crystal.target_range", "AutoCrystal target range", 3, 10, 0.5, () -> AutoCrystal.targetRange, v -> AutoCrystal.targetRange = v);
         num("mace_smash.height", "MaceSmash height", 4, 22, 1, () -> MaceSmash.maxHeight, v -> MaceSmash.maxHeight = (int) Math.round(v));
         num("lag_switch.seconds", "LagSwitch max hold (s)", 0.5, 4.0, 0.1, () -> LagSwitch.maxTicks / 20.0, v -> LagSwitch.maxTicks = (int) Math.round(v * 20));
         flag("lag_switch.hold_actions", "LagSwitch holds attacks", () -> LagSwitch.holdActions ? 1 : 0, v -> LagSwitch.holdActions = v > 0.5);
@@ -77,6 +80,7 @@ public final class Settings {
         num("elytra_nav.cruise", "ElytraNav cruise above target", 10, 80, 5, () -> ElytraNav.cruise, v -> ElytraNav.cruise = v);
         // world / render / player
         num("threat_radar.range", "ThreatRadar range", 32, 256, 16, () -> ThreatRadar.range, v -> ThreatRadar.range = v);
+        num("new_chunks.threshold", "NewChunks sensitivity (ticks)", 200, 6000, 200, () -> (double) NewChunks.threshold, v -> NewChunks.threshold = (long) v);
         num("stash_score.min", "StashScore min boxes", 2, 30, 1, () -> StashScore.minContainers, v -> StashScore.minContainers = (int) Math.round(v));
         num("chest_stealer.delay", "ChestStealer delay (ticks)", 1, 10, 1, () -> UtilModules.ChestStealer.delay, v -> UtilModules.ChestStealer.delay = (int) Math.round(v));
         // general

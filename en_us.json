@@ -48,5 +48,8 @@
   "key.imperial_client.auto_crystal": "Toggle AutoCrystal",
   "key.imperial_client.clip_up": "Toggle ClipUp",
   "key.imperial_client.clip_down": "Toggle ClipDown",
-  "key.imperial_client.no_clip": "Toggle NoClip"
+  "key.imperial_client.no_clip": "Toggle NoClip",
+  "key.imperial_client.fast_place": "Toggle FastPlace",
+  "key.imperial_client.new_chunks": "Toggle NewChunks",
+  "key.imperial_client.air_place": "Toggle AirPlace"
 }

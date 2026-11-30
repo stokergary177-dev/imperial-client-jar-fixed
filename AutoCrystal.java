@@ -27,9 +27,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AutoCrystal extends Module {
     public static int delay = 0;               // ticks between cycles; 0 = every tick
-    public static double breakRange = 4.0;
+    public static double breakRange = 4.5;
     public static double placeRange = 4.5;
-    public static boolean onlyNearPlayers = false; // true = only when an enemy player is within 8 blocks of the crystal
+    public static double targetRange = 6.0;     // how far away an enemy can be before it looks for a crystal spot near them
+    public static boolean autoTarget = true;    // true = find a valid block near the nearest enemy itself; false = only where you aim
+    public static boolean onlyNearPlayers = false; // (manual-aim mode only) true = only when an enemy player is within 8 blocks of the crystal
     public static boolean autoSwap = true;
 
     private static final int NOTIFY_EVERY = 60; // ~3 seconds
@@ -50,13 +52,57 @@ public final class AutoCrystal extends Module {
         var p = mc.player;
         for (Player o : mc.level.players())
             if (o != p && Friends.isFriend(o) && o.position().distanceToSqr(c) < 49) return "a friend is within 7 blocks of it";
-        if (onlyNearPlayers) {
+        if (!autoTarget && onlyNearPlayers) {
             boolean enemy = false;
             for (Player o : mc.level.players())
                 if (o != p && !o.isSpectator() && !Friends.isFriend(o) && o.position().distanceToSqr(c) < 64) { enemy = true; break; }
             if (!enemy) return "\"only near players\" is on and no enemy is within 8 blocks";
         }
         return null;
+    }
+
+    private static boolean clearAbove(Minecraft mc, BlockPos pos) {
+        return mc.level.getBlockState(pos.above()).isAir() && mc.level.getBlockState(pos.above(2)).isAir();
+    }
+
+    private static boolean spaceClear(Minecraft mc, BlockPos pos) {
+        AABB space = new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, pos.getY() + 3, pos.getZ() + 1);
+        return mc.level.getEntities((Entity) null, space).isEmpty();
+    }
+
+    /**
+     * Finds the nearest non-friend player within targetRange and the best obsidian/bedrock block near them
+     * (closest to their body, so the explosion does the most damage) that you can reach from where you are
+     * standing right now, with no need to aim your crosshair at it. Returns null if nothing qualifies.
+     */
+    private static BlockPos findAutoSpot(Minecraft mc) {
+        var p = mc.player;
+        Player target = null;
+        double bestD = targetRange * targetRange;
+        for (Player o : mc.level.players()) {
+            if (o == p || o.isSpectator() || !o.isAlive() || Friends.isFriend(o)) continue;
+            double d = p.distanceToSqr(o);
+            if (d < bestD) { bestD = d; target = o; }
+        }
+        if (target == null) return null;
+
+        BlockPos tp = target.blockPosition();
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dy = -1; dy <= 2; dy++)
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos bp = tp.offset(dx, dy, dz);
+                    var state = mc.level.getBlockState(bp);
+                    if (!(state.is(Blocks.OBSIDIAN) || state.is(Blocks.BEDROCK))) continue;
+                    if (!clearAbove(mc, bp) || !spaceClear(mc, bp)) continue;
+                    Vec3 c = new Vec3(bp.getX() + 0.5, bp.getY() + 1.0, bp.getZ() + 0.5);
+                    if (p.getEyePosition().distanceToSqr(c) > placeRange * placeRange) continue;
+                    if (unsafeReason(mc, c) != null) continue;
+                    double dist = target.position().distanceToSqr(c);
+                    if (dist < bestDist) { bestDist = dist; best = bp; }
+                }
+        return best;
     }
 
     private void note(Minecraft mc, String reason) {
@@ -100,18 +146,24 @@ public final class AutoCrystal extends Module {
             p.swing(InteractionHand.MAIN_HAND);
         }
 
-        // 2. place a crystal on the obsidian / bedrock you are looking at
-        if (!(mc.hitResult instanceof BlockHitResult hit)) { note(mc, "not looking at a block"); return; }
-        BlockPos pos = hit.getBlockPos();
-        var state = mc.level.getBlockState(pos);
-        if (!(state.is(Blocks.OBSIDIAN) || state.is(Blocks.BEDROCK))) { note(mc, "aim at obsidian or bedrock, not at " + state.getBlock().getName().getString()); return; }
-        if (!mc.level.getBlockState(pos.above()).isAir() || !mc.level.getBlockState(pos.above(2)).isAir()) { note(mc, "no 2 blocks of air above the block you're aiming at"); return; }
+        // 2. find where to place: auto-target scans near the nearest enemy, manual mode uses your crosshair
+        BlockPos pos;
+        if (autoTarget) {
+            pos = findAutoSpot(mc);
+            if (pos == null) { note(mc, "no enemy with a clear obsidian/bedrock spot within range"); return; }
+        } else {
+            if (!(mc.hitResult instanceof BlockHitResult hit)) { note(mc, "not looking at a block"); return; }
+            pos = hit.getBlockPos();
+            var state = mc.level.getBlockState(pos);
+            if (!(state.is(Blocks.OBSIDIAN) || state.is(Blocks.BEDROCK))) { note(mc, "aim at obsidian or bedrock, not at " + state.getBlock().getName().getString()); return; }
+            if (!clearAbove(mc, pos)) { note(mc, "no 2 blocks of air above the block you're aiming at"); return; }
+            Vec3 c0 = new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+            if (p.getEyePosition().distanceToSqr(c0) > placeRange * placeRange) { note(mc, "out of place range, get closer"); return; }
+            if (!spaceClear(mc, pos)) { note(mc, "something is already standing in that space"); return; }
+            String why = unsafeReason(mc, c0);
+            if (why != null) { note(mc, why); return; }
+        }
         Vec3 c = new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
-        if (p.getEyePosition().distanceToSqr(c) > placeRange * placeRange) { note(mc, "out of place range, get closer"); return; }
-        AABB space = new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, pos.getY() + 3, pos.getZ() + 1);
-        if (!mc.level.getEntities((Entity) null, space).isEmpty()) { note(mc, "something is already standing in that space"); return; }
-        String why = unsafeReason(mc, c);
-        if (why != null) { note(mc, why); return; }
 
         InteractionHand hand;
         if (p.getOffhandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.OFF_HAND;
