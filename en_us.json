@@ -54,5 +54,15 @@
   "key.imperial_client.air_place": "Toggle AirPlace",
   "key.imperial_client.pos_beacon": "Toggle PosBeacon",
   "key.imperial_client.combat_bot": "Toggle CombatBot",
-  "key.imperial_client.auto_dodge": "Toggle AutoDodge"
+  "key.imperial_client.auto_dodge": "Toggle AutoDodge",
+  "key.imperial_client.auto_spear": "Toggle AutoSpear",
+  "key.imperial_client.mace_swap": "Toggle MaceSwap",
+  "key.imperial_client.totem_break": "Toggle TotemBreak",
+  "key.imperial_client.auto_trap": "Toggle AutoTrap",
+  "key.imperial_client.reach": "Toggle Reach",
+  "key.imperial_client.auto_xp": "Toggle AutoXP",
+  "key.imperial_client.deep_finder": "Toggle DeepFinder",
+  "key.imperial_client.area_miner": "Toggle AreaMiner",
+  "key.imperial_client.netherite_finder": "Toggle NetheriteFinder",
+  "key.imperial_client.relog": "Toggle Relog"
 }

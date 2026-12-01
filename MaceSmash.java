@@ -36,6 +36,12 @@ public final class MaceSmash extends Module {
 
     @Override public boolean persist() { return false; }
 
+    /** Fires the fake-fall smash trick on demand, regardless of whether the MaceSmash module itself is toggled
+     *  on - used by TotemBreak so its combo always gets the smash bonus on its mace hit. */
+    public static void trigger(Minecraft mc) {
+        if (instance != null) instance.smash(mc);
+    }
+
     public static void register() {
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             Minecraft mc = Minecraft.getInstance();
@@ -56,7 +62,7 @@ public final class MaceSmash extends Module {
     private void smash(Minecraft mc) {
         var p = mc.player;
         var conn = mc.getConnection();
-        if (conn == null || !p.getMainHandItem().is(Items.MACE)) return;
+        if (conn == null || !(p.getMainHandItem().is(Items.MACE) || MaceSwap.willSwap(mc))) return;
         if (!p.onGround() && p.fallDistance > 1.5) return; // really falling already: normal smash works
 
         // free blocks above our head

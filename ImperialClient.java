@@ -48,7 +48,10 @@ public final class ImperialClient implements ClientModInitializer {
                 new ElytraNav(), new MoveModules.Scaffold(), new Clip.ClipUp(), new Clip.ClipDown(), new NoClip(),
                 new AirPlace(), new AutoCrystal(), new CombatBot(), new AutoDodge(), new CombatModules.Criticals(), new CombatModules.AutoArmor(), new CombatModules.AutoGapple(), new CombatModules.Panic(),
                 new Velocity(), new Hitboxes(),
-                new FastPlace(), new TeamPos.PosBeacon(), new UtilModules.AntiAFK(), new UtilModules.AutoRespawn(), new UtilModules.ChestStealer(), new UtilModules.AutoTool()));
+                new FastPlace(), new TeamPos.PosBeacon(), new UtilModules.AntiAFK(), new UtilModules.AutoRespawn(), new UtilModules.ChestStealer(), new UtilModules.AutoTool(),
+                // v1.7.0
+                new AutoSpear(), new MaceSwap(), new TotemBreak(), new AutoTrap(), new Reach(), new AutoXP(),
+                new DeepFinder(), new AreaMiner(), new NetheriteFinder(), new Relog()));
 
         openMenu = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.imperial_client.open_menu",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MISC));
@@ -56,6 +59,10 @@ public final class ImperialClient implements ClientModInitializer {
             KEYS.put(m, KeyBindingHelper.registerKeyBinding(new KeyMapping("key.imperial_client." + m.id(),
                     InputConstants.Type.KEYSYM, m.defaultKey(), KeyMapping.Category.MISC)));
         MaceSmash.register();
+        AutoSpear.register();
+        MaceSwap.register();
+        AreaMiner.register();
+        Relog.register();
         CombatModules.Criticals.register();
         Waypoints.register();
         TrailTracker.register();
