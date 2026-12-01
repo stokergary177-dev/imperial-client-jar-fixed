@@ -8,7 +8,8 @@
     "ConnectionMixin",
     "VelocityMixin",
     "HitboxMixin",
-    "EntityNoClipMixin"
+    "EntityNoClipMixin",
+    "AnimateMixin"
   ],
   "injectors": {
     "defaultRequire": 0

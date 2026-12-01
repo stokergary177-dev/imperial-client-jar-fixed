@@ -24,6 +24,9 @@ import net.minecraft.world.phys.Vec3;
  * blocks of the crystal, since that one protects other people on your server, not you.
  * Hold crystals in a hand or in the hotbar (auto-swap). If it is not placing, it tells you why in chat every
  * few seconds instead of doing nothing silently: aim at the obsidian/bedrock face, not at the crystal spot itself.
+ * Every place/break now reports a real look angle at the target spot to the server for that one action, then
+ * snaps straight back to your true rotation on the next packet (see Rotations.java) - your camera never moves,
+ * it just keeps a legitimate-looking rotation on record in case anything ever validates facing.
  */
 public final class AutoCrystal extends Module {
     public static int delay = 0;               // ticks between cycles; 0 = every tick
@@ -146,8 +149,11 @@ public final class AutoCrystal extends Module {
         for (var e : mc.level.entitiesForRendering()) {
             if (!(e instanceof EndCrystal) || p.distanceTo(e) > breakRange) continue;
             if (unsafeReason(mc, e.position()) != null) continue;
-            mc.gameMode.attack(p, e);
-            p.swing(InteractionHand.MAIN_HAND);
+            Vec3 ePos = e.position();
+            Rotations.silently(mc, ePos.x, ePos.y, ePos.z, () -> {
+                mc.gameMode.attack(p, e);
+                p.swing(InteractionHand.MAIN_HAND);
+            });
         }
 
         // 2. find where to place: auto-target scans near the nearest enemy, manual mode uses your crosshair
@@ -180,8 +186,11 @@ public final class AutoCrystal extends Module {
             p.getInventory().setSelectedSlot(slot);
             hand = InteractionHand.MAIN_HAND;
         } else { note(mc, "not holding an end crystal and auto-swap is off"); return; }
-        mc.gameMode.useItemOn(p, hand, new BlockHitResult(c, Direction.UP, pos, false));
-        p.swing(hand);
+        InteractionHand finalHand = hand;
+        Rotations.silently(mc, c.x, c.y, c.z, () -> {
+            mc.gameMode.useItemOn(p, finalHand, new BlockHitResult(c, Direction.UP, pos, false));
+            p.swing(finalHand);
+        });
         note(mc, null);
     }
 }
