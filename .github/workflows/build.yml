@@ -15,4 +15,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: imperial-client-jar
-          path: build/libs/imperial-client-*.jar
+          path: build/libs/*.jar
